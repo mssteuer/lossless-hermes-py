@@ -111,9 +111,17 @@ def get_database() -> LcmDatabase | None:
 
 
 def initialize_database(config: LcmConfig) -> LcmDatabase:
-    """Initialize the global database instance."""
+    """Initialize the global database instance.
+    
+    Thread-safe: if an instance already exists with the same path,
+    reuses it instead of closing and reopening.
+    """
     global _db_instance
     if _db_instance is not None:
+        # Reuse existing instance if same database path
+        if _db_instance.database_path == config.database_path:
+            return _db_instance
+        # Different path, close old one
         _db_instance.close()
     _db_instance = LcmDatabase(config)
     return _db_instance

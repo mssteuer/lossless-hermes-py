@@ -303,16 +303,44 @@ def seed_fts_tables(db: LcmDatabase):
         """)
 
 
+def _schema_is_ready(db: LcmDatabase) -> bool:
+    """Quick check if schema looks complete (all core tables exist)."""
+    required_tables = [
+        "conversations", "messages", "summaries", "summary_messages",
+        "summary_parents", "context_items", "messages_fts", "summaries_fts"
+    ]
+    for tbl in required_tables:
+        if not table_exists(db, tbl):
+            return False
+    return True
+
+
 def run_lcm_migrations(db: LcmDatabase):
     """Run all LCM database migrations.
 
     This creates the full schema and ensures all tables, indices,
     and FTS tables are properly set up.
+    
+    Uses a schema-ready check to avoid concurrent migration conflicts:
+    if another process already set up the schema, we skip.
     """
+    # Fast path: schema already looks complete, skip heavy migration
+    try:
+        if _schema_is_ready(db):
+            logger.debug("LCM schema already ready, skipping migrations")
+            return
+    except Exception:
+        pass  # Can't check, proceed with migration
+
     logger.info("Running LCM database migrations")
 
     try:
         with db.transaction():
+            # Double-check inside transaction (another process might have finished)
+            if _schema_is_ready(db):
+                logger.debug("LCM schema ready (race winner), skipping")
+                return
+
             # Create core tables
             create_core_tables(db)
 
@@ -331,5 +359,12 @@ def run_lcm_migrations(db: LcmDatabase):
             logger.info("LCM database migrations completed successfully")
 
     except Exception as e:
+        # Check if we lost a race (schema now exists)
+        try:
+            if _schema_is_ready(db):
+                logger.debug(f"LCM migration failed but schema ready (lost race): {e}")
+                return  # Another process won, we're fine
+        except Exception:
+            pass
         logger.error(f"LCM database migration failed: {e}")
         raise
