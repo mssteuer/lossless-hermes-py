@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.6] - 2026-06-27
+
+### Fixed
+- **Hermes v0.16.0+ compatibility**: Accept `api_mode` parameter in `LcmContextEngine.update_model()` (thanks @ittarwaqas, @kopertop, @vgocoder for reporting)
+- **Concurrent session conflicts**: Add schema-ready fast-path to skip migrations when schema already exists, preventing "database is locked" errors when multiple sessions start simultaneously
+- **Connection reuse**: `initialize_database()` now reuses existing DB instance for same path instead of close/reopen, fixing "Cannot operate on a closed database" errors
+- Trailing whitespace lint errors in docstrings
+
+## [0.1.5] - 2026-04-15
+
+### Changed
+- Removed symlink hack, use `hermes_agent.plugins` entry point instead
+- Better plugin system integration
+
 ## [0.1.0] - 2026-04-15
 
 ### Added
