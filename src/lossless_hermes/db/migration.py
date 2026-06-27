@@ -306,8 +306,14 @@ def seed_fts_tables(db: LcmDatabase):
 def _schema_is_ready(db: LcmDatabase) -> bool:
     """Quick check if schema looks complete (all core tables exist)."""
     required_tables = [
-        "conversations", "messages", "summaries", "summary_messages",
-        "summary_parents", "context_items", "messages_fts", "summaries_fts"
+        "conversations",
+        "messages",
+        "summaries",
+        "summary_messages",
+        "summary_parents",
+        "context_items",
+        "messages_fts",
+        "summaries_fts",
     ]
     for tbl in required_tables:
         if not table_exists(db, tbl):
@@ -320,7 +326,7 @@ def run_lcm_migrations(db: LcmDatabase):
 
     This creates the full schema and ensures all tables, indices,
     and FTS tables are properly set up.
-    
+
     Uses a schema-ready check to avoid concurrent migration conflicts:
     if another process already set up the schema, we skip.
     """
